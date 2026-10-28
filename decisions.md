@@ -3043,3 +3043,10 @@ admin cluster, and the converge that followed printed CONVERGED for it while the
   holds it.
 - **Not verified on a cluster.** No admin cluster was built in this run. The live check is
   `verify/test_gateway_bedrock_tagged_live.py` after the next admin bring-up.
+
+## 2026-10-28T23:30:00Z · 2.2 · No deck goes to Sessionize; the PDF exporter is removed
+
+Michael, 2026-10-28: the KubeCon NA 2026 deck is not submitted to Sessionize. #449, #537 and M5 #614 are
+closed as not planned. `scripts/kubecon-deck-pdf.py`, its two tests and `facilitation/kubecon-na-2026-deck/`
+existed only for that upload and are removed; the deck is still presented from rounds-agenticburn. The
+session id and the Sessionize feedback survey link stay, since feedback is kept.
