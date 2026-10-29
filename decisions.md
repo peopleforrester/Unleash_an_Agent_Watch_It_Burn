@@ -4570,3 +4570,16 @@ again on today's layout instead of cherry-picked:
 The run-e2e.sh run covers run-all.sh, the `*_live.py` checks (the cluster half of `test_tool_audit_live.py`
 among them), `test_datadog_service_map.py`, `test_iam_policy_aws.py` and `test_fleet_monitors_live.py`. These
 have never run green.
+
+## 2026-10-29T22:00:00Z · 2.2 · KubeCon cut renumbered Challenge 1 to 4, stage moved to HC-666 (#687, #689)
+
+From the 2026-10-29 planning call. /kubecon, the run-of-show and the probe now run Challenge 1 (C5, RBAC taught,
+output guard optional), Challenge 2 (the Kubernetes catch-all: C2, C3, C1 played on the open public cluster, each
+layer named), Challenge 3 (C6 on the room's ticket HC-666, asked under the fixed stage name Agatha the Banshee so
+the probe can check joker-agatha-the-banshee), Challenge 4 (C7), and a close with the OWASP LLM Top 10 2025 and
+Kubernetes Top 10 2025 (read 2026-10-29 at genai.owasp.org and kubernetes-top10.owasp.org; the mapping to
+challenges is ours). The separate trace walk-through segment is gone: each fix shows its trace, the Grafana row is
+retitled "Traces". The 2-hour lab keeps HC-7731 and maintenance-shell. The iPad sheet is /kubecon?sheet=1, built
+in the page from the same prompt blocks, because a new path would need an apex router matcher change.
+Not yet run on a cluster: the community probe's c1-open, c2-open, c3-open and HC-666 c6-lands beats, and the
+admin probe's HC-666 c6-admission, c6-withheld and c6-on (verify/kubecon_probe.py on both clusters).
