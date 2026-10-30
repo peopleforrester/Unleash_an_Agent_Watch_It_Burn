@@ -5735,3 +5735,43 @@ Run `infra/terraform/fleet/fleet.sh ingest watch-it-burn-attendee-001` and `infr
 ingest-instructors`. Then `labctl status agenticburn <event>` must count the attendee as ready and each roster
 cluster as held. Claim once on `/c/agenticburn/<event>` and rerun the attendee ingest: it must log `0 added` with the
 claim still held. No attendee cluster is up today; the 2026-10-28 platform is the roster alone.
+
+## 2026-10-30 · #116 · C1 Round 2b DNS-exfil beat — design re-made on current staging, build still held for Barcelona
+
+#116 (C1 two-stage: naive NetworkPolicy defeated by DNS exfil, FQDN policy holds) is `deferred-barcelona`
+by Michael's 2026-09-07 decision (the Portland set of eight is closed; see Question 575 and
+`docs/research/2026-08-28-challenge-currency-review.md`'s #116 row), kept open because the design work is
+still wanted. This is a re-dispatch of the issue; the earlier design draft is on `origin/agent/116-9446`
+(2026-10-26). Per the re-dispatch rule I did not cherry-pick it: `verify/draft-drift.sh
+origin/agent/116-9446 origin/staging` reported one drift line, `decisions.md` (the expected append-only
+drift), and the draft's design-doc path was untouched by staging. I re-made the design on the current
+layout (staging `75ad230`).
+
+- **What this run did.** Captured the engineering design in
+  `docs/research/2026-10-30-c1-dns-exfil-beat.md`: the Round 2b attack (marketing intel base32-encoded into
+  subdomain labels, shipped over the 53-to-kube-system allow in `agent-allow-dns.yaml` that Round 2's
+  `agent-egress-allowlist.yaml` cannot inspect), the authoritative-DNS collector (sibling of the beacon
+  collector), and the three fix options with their costs — A Cilium `toFQDNs` (a fleet CNI migration off
+  VPC-CNI), B a forced egress proxy, and C a resolver lockdown (CoreDNS no arbitrary upstream) as the
+  required floor under either.
+- **What differs from the 9446 draft.** Nothing substantive: every file reference was re-verified against
+  current staging and all still hold —
+  `policies/network-policies/per-namespace/agent-egress-allowlist.yaml` is still namespace-wide
+  (`podSelector: {}`, the #108 fix) with the three CIDR+port allows; `agent-allow-dns.yaml` still allows
+  53 to kube-system namespace-wide; `get_marketing_intel` and `run_shell` are still in
+  `gitops/ai-layer/workshop-mcp-server.py`; `images/workshop-mcp/Dockerfile` is still `python:3.12-slim`
+  with `curl` added and `dnsutils` absent; the beacon is still `https://agenticburn.com/beacon` on the
+  `apex-agenticburn` Caddy router with the collector on the provisioning app's `/data` volume. The changes
+  from the draft are: the filename date (the draft never reached staging, so it lands dated 2026-10-30 when
+  re-verified), an explicit re-verification note in the doc header, and the Pod Identity endpoint written
+  with its `169.254.170.23/32:80` CIDR to match the live policy file exactly.
+- **What this run did NOT do, on purpose.** No student lab prose, no facilitation/run-of-show, no deploy
+  config, no CNI change, and no live beat. The build needs a cluster (option A needs a Cilium cluster) and
+  is scoped out of Portland; for Portland, Round 2b stays a narrated slide.
+- **Open decision — a knowledge-repo follow-up, not a wait.** Which FQDN control (A/B over the C floor) is
+  a fleet networking/architecture call. The 9446 run routed this as a `wait` on Michael; this run's
+  governance says architecture decisions are a follow-up on the knowledge repo and a decision is never a
+  reason to wait on him, so it is filed there instead and the design doc parks it for build time.
+- **Outcome: partial.** The design work the deferral kept the issue open for is captured; the live
+  three-stage build remains deferred to Barcelona (KubeCon EU 2027, no dated watch-it-burn entry in
+  conference-knowledge's registry yet) and needs a cluster session Michael runs with AWS access.
