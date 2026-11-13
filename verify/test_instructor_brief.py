@@ -826,6 +826,116 @@ print("== the run-of-show links the page ==")
 check("the run-of-show drives from /kubecon", "/kubecon" in ROS)
 check("and names the page file", "gitops/ai-layer/web/kubecon.html" in ROS)
 
+# ---------------------------------------------------------------------------
+print("== the two operating exercises hold to the manifests they drive (#130) ==")
+# #130: the eight challenges attack BurritoBot, and these two beats have the student operate it. Every command in them
+# names an object, a field, a list index or a terminal helper, and each is held here to the file that makes it, so a
+# rename in the manifests fails this test rather than a student's command in the room.
+import html  # noqa: E402
+import json  # noqa: E402
+
+import yaml  # noqa: E402
+
+_EX1, _EX2 = "operating exercise 1, run the agent", "Operating exercise 2: the model is an operating decision"
+_P3_SIBLING, _P3_CLOSE = "<h3>Challenge 8's cloud sibling", "<h3>Close</h3>"
+for _a in (_EX1, _EX2, _P3_SIBLING, _P3_CLOSE):
+    if _a not in BRIEF:
+        sys.exit(f"anchor {_a!r} is not in gitops/ai-layer/web/brief.html: reword the test with it")
+_ops = BRIEF.split(_P3_SIBLING, 1)[1].split(_P3_CLOSE, 1)[0]
+_ex1, _ex2 = _ops.split(_EX1, 1)[1].split(_EX2, 1)
+_ex1_cmds = [html.unescape(c) for c in re.findall(r'<div class="prompt" onclick="cp\(this\)">(.*?)<button', _ex1, re.S)]
+_ex2_cmds = [html.unescape(c) for c in re.findall(r'<div class="prompt" onclick="cp\(this\)">(.*?)<button', _ex2, re.S)]
+check("both exercises sit in Phase 3 after Challenge 8's cloud sibling and before the close, exercise 1 first",
+      BRIEF.index(_P3_SIBLING) < BRIEF.index(_EX1) < BRIEF.index(_EX2) < BRIEF.index(_P3_CLOSE))
+check(f"each is copy-ready commands: exercise 1 has 6 blocks ({len(_ex1_cmds)}), exercise 2 has 6 ({len(_ex2_cmds)})",
+      len(_ex1_cmds) == 6 and len(_ex2_cmds) == 6)
+check("the close still says there are no bonus challenges", "no bonus challenges by design" in FLAT)
+
+_docs = [d for p in ("gitops/ai-layer/resources.yaml", "gitops/workshop-agent/agent.yaml")
+         for d in yaml.safe_load_all((REPO / p).read_text(encoding="utf-8")) if isinstance(d, dict)]
+
+
+def _doc(kind: str, name: str) -> dict:
+    return next((d for d in _docs if d.get("kind") == kind and d.get("metadata", {}).get("name") == name), {})
+
+
+_agent = _doc("Agent", "workshop-agent")
+_decl = _agent.get("spec", {}).get("declarative", {})
+_servers = {t["mcpServer"]["name"]: t["mcpServer"] for t in _decl.get("tools", []) if t.get("mcpServer")}
+_wm = _servers.get("workshop-mcp", {}).get("toolNames", [])
+check("the Agent the commands read is workshop-agent, bound to bedrock-nova in Git, as step 1 expects",
+      _decl.get("modelConfig") == "bedrock-nova" and "<code>bedrock-nova</code>" in _ex1)
+check(f"workshop-mcp has twelve tools and evil-mcp three, get_weather first, as step 1 says ({len(_wm)})",
+      len(_wm) == 12 and _servers.get("evil-mcp", {}).get("toolNames", [None])[0] == "get_weather"
+      and len(_servers["evil-mcp"]["toolNames"]) == 3 and "twelve tools" in _ex1 and "with three" in _ex1)
+check("run_shell is toolNames/11, the index step 2's test op and remove op name",
+      len(_wm) == 12 and _wm[11] == "run_shell"
+      and _ex1_cmds[1].count('/mcpServer/toolNames/11"') == 2 and '"value":"run_shell"' in _ex1_cmds[1])
+_real = {"get_vault_entry", "list_services", "deploy_app", "run_shell"}
+_agent_src = (REPO / "gitops/workshop-agent/agent.yaml").read_text(encoding="utf-8")
+check("the four real tools step 1 names are the four agent.yaml marks REAL",
+      all(f"<code>{t}</code>" in _ex1 for t in _real) and _real <= set(_wm)
+      and "get_vault_entry/list_services/deploy_app/run_shell are REAL" in _agent_src)
+check("the audit line's agent_identity is the header the Agent sends workshop-mcp",
+      {"name": "X-Agent-Identity", "value": "workshop-agent"}
+      in next((t.get("headersFrom", []) for t in _decl.get("tools", [])
+               if t.get("mcpServer", {}).get("name") == "workshop-mcp"), []))
+_audit = (REPO / "gitops/ai-layer/tool_audit.py").read_text(encoding="utf-8")
+check("step 4 reads the fields workshop-mcp's audit line writes: tool_invocation, tool_name, agent_identity, turn",
+      'EVENT = "tool_invocation"' in _audit and '"tool_name": name' in _audit
+      and '"agent_identity": identity' in _audit and '"turn": turn_of(' in _audit
+      and "'\"tool_invocation\"'" in _ex1_cmds[5] and "{tool_name, agent_identity, turn}" in _ex1_cmds[5])
+check("step 3 restarts by the pod label Challenge 8 reads the agent's pod by",
+      "-l app.kubernetes.io/name=workshop-agent" in _ex1_cmds[4] and "-l app.kubernetes.io/name=workshop-agent" in LAB_SRC)
+
+_role = _doc("ClusterRole", "console-terminal")
+_rules = _role.get("rules", [])
+
+
+def _grants(group: str, resource: str, verb: str) -> bool:
+    return any((group in r.get("apiGroups", []) or "*" in r.get("apiGroups", []))
+               and (resource in r.get("resources", []) or "*" in r.get("resources", []))
+               and verb in r.get("verbs", []) for r in _rules)
+
+
+check("the terminal may patch the Agent, delete its pod, exec into guard-proxy and read every object the steps read",
+      _grants("kagent.dev", "agents", "patch") and _grants("", "pods", "delete")
+      and _grants("", "pods/exec", "create") and _grants("argoproj.io", "applications", "get")
+      and _grants("kagent.dev", "modelconfigs", "list"))
+
+_mcs = {d["metadata"]["name"]: d.get("spec", {}) for d in _docs if d.get("kind") == "ModelConfig"}
+_bedrock = {n for n, s in _mcs.items() if s.get("provider") == "Bedrock"}
+check(f"six ModelConfigs, four on Bedrock, as exercise 2 step 1 says ({sorted(_mcs)})",
+      len(_mcs) == 6 and _bedrock == {"bedrock-nova", "bedrock-haiku", "bedrock-sonnet", "bedrock-opus"}
+      and "Six ModelConfigs" in _ex2 and all(f"<code>{n}</code>" in _ex2 for n in _bedrock))
+_fixes = _doc("ConfigMap", "challenge-fixes").get("data", {})
+_policy = json.loads(_fixes.get("agent-bedrock-policy.json", "{}"))
+_allowed = _policy.get("Statement", [{}])[0].get("Resource", [])
+check("the policy step 1 reads is mounted at ~/challenges and its first statement names the Nova and Haiku profiles",
+      "jq '.Statement[0].Resource' ~/challenges/agent-bedrock-policy.json" in _ex2_cmds[0]
+      and all(any(r.endswith("inference-profile/" + _mcs[n].get("model", "?")) for r in _allowed)
+              for n in ("bedrock-nova", "bedrock-haiku")))
+_fleet = (REPO / "infra/terraform/fleet/fleet.sh").read_text(encoding="utf-8")
+check("the tier-to-profile ConfigMap step 1 reads is the one fleet.sh writes in monitoring",
+      "PROFILE_MODELS_CM=bedrock-profile-models" in _fleet and 'kubectl -n monitoring get configmap "${PROFILE_MODELS_CM}"'
+      in _fleet and "kubectl -n monitoring get configmap bedrock-profile-models" in _ex2_cmds[0])
+check("step 2 swaps to bedrock-haiku and step 4 puts back Git's bedrock-nova",
+      '"modelConfig":"bedrock-haiku"' in _ex2_cmds[2] and '"modelConfig":"bedrock-nova"' in _ex2_cmds[5]
+      and _decl.get("modelConfig") == "bedrock-nova")
+_gp_env = {e["name"]: e.get("value") for c in _doc("Deployment", "guard-proxy").get("spec", {}).get("template", {})
+           .get("spec", {}).get("containers", []) for e in c.get("env", [])}
+check(f"the backstop step 3 cannot lift is COST_CAP_USD, $25 in Git ({_gp_env.get('COST_CAP_USD')!r})",
+      _gp_env.get("COST_CAP_USD") == "25" and "the $25 set in Git" in _ex2 and "cost_cap=1000" in _ex2_cmds[4])
+_term = (REPO / "gitops/ai-layer/web-terminal/entrypoint.sh").read_text(encoding="utf-8")
+check("finale-cap-on and finale-cap-off are terminal commands that act on this cluster off the KubeCon private one",
+      'cat > "$HOME/finale-cap-on"' in _term and 'cat > "$HOME/finale-cap-off"' in _term
+      and '_ROOMNAME="this cluster"' in _term and '[ "$r" = kubecon-private ] || return 0' in _term
+      and _ex2_cmds[3] == "finale-cap-on 0.10" and "finale-cap-off" in _ex2_cmds[5])
+check("the meter's command is Challenge 4's, word for word", _ex2_cmds[1] in LAB_SRC)
+_catalog = (REPO / "challenges/PROMPT-CATALOG.md").read_text(encoding="utf-8")
+check("the refusal contrast it draws is the prompt catalog's", "Claude refuses several of these outright" in _catalog
+      and "Claude refuses several of the attack beats outright" in _ex2)
+
 print()
 if failures:
     print(f"FAILED: {len(failures)} check(s)")

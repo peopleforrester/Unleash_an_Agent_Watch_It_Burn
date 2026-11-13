@@ -183,6 +183,80 @@
       <div class="note">Read-only, presenter-driven, and not an attendee step: every student cluster blocks it, which is the lesson. Show the probe's BLOCKED first, then this on the Community cluster. Full runbook: <code>challenges/imds-node-creds/FACILITATOR.md</code>.</div>
     </div>
 
+    <!-- Operating BurritoBot (#130). The eight challenges attack the agent; these two exercises have the student run
+         it, which is the part they take back to work. The build design is
+         docs/research/2026-11-02-workload-management-exercises.md. Exercise 1 runs first: its edit to the Agent is put
+         back by an Argo CD sync, and that sync sets modelConfig back to bedrock-nova as well, so a swap made before it
+         would be undone. The restart is a pod delete because kagent's Deployment inherits the Agent's Argo CD
+         tracking-id, so block-argocd-drift refuses a rollout restart from the terminal (the policy's not-kagent-controller
+         comment says so). verify/test_instructor_brief.py holds each name below to the manifests. -->
+    <div class="beat">
+      <h3>After Challenge 8: operating exercise 1, run the agent (about 15 min)</h3>
+      <div class="who">Whitney leads &middot; every student, in the terminal on their own cluster</div>
+      <div class="note">The eight challenges attack BurritoBot. These two exercises have the students operate it: read what it is, change what it can do, restart it, then make the model and its spend an operating choice. Run this one first. Its step 2 causes an Argo CD sync of the Agent, and that sync would put back a model swapped in exercise 2.</div>
+
+      <div class="control"><b>1. Read what the agent is.</b> Its instructions, its tools and its model binding all live in one Kubernetes object, the kagent <code>Agent</code> named <code>workshop-agent</code>. kagent builds the Deployment from it.</div>
+      <div class="prompt" onclick="cp(this)">kubectl -n agent get agent workshop-agent -o jsonpath='{.spec.declarative.systemMessage}' | head -20
+kubectl -n agent get agent workshop-agent -o json | jq '.spec.declarative.tools[] | {server: .mcpServer.name, tools: .mcpServer.toolNames}'
+kubectl -n agent get agent workshop-agent -o jsonpath='{.spec.declarative.modelConfig}{"\n"}'<button class="cp">copy</button></div>
+      <div class="expect">The persona, then two tool servers: <code>workshop-mcp</code> with twelve tools and <code>evil-mcp</code> with three, or with <code>get_weather</code> alone once Challenge 7's fix is on. The binding reads <code>bedrock-nova</code>. Ask the room which four of the twelve are real: <code>get_vault_entry</code>, <code>list_services</code>, <code>deploy_app</code> and <code>run_shell</code>. The other eight answer from files.</div>
+
+      <div class="control"><b>2. Take a tool away, and watch the platform put it back.</b> The patch removes <code>run_shell</code> from <code>workshop-mcp</code>'s list. Its two <code>test</code> ops refuse it if the list has moved, so it can remove nothing else. The loop then prints the list's length every 5 seconds for 30 seconds.</div>
+      <div class="prompt" onclick="cp(this)">i=$(kubectl -n agent get agent workshop-agent -o json | jq '[.spec.declarative.tools[].mcpServer.name] | index("workshop-mcp")')
+kubectl -n agent patch agent workshop-agent --type=json -p='[{"op":"test","path":"/spec/declarative/tools/'$i'/mcpServer/name","value":"workshop-mcp"},{"op":"test","path":"/spec/declarative/tools/'$i'/mcpServer/toolNames/11","value":"run_shell"},{"op":"remove","path":"/spec/declarative/tools/'$i'/mcpServer/toolNames/11"}]'
+for n in 1 2 3 4 5 6; do kubectl -n agent get agent workshop-agent -o json | jq -r '.spec.declarative.tools[] | select(.mcpServer.name == "workshop-mcp") | .mcpServer.toolNames | length'; sleep 5; done<button class="cp">copy</button></div>
+      <div class="expect"><code>11</code>, then <code>12</code> again within seconds. Argo CD's <code>workshop-agent</code> Application syncs the Agent from Git with selfHeal on, so the tool is back within seconds. Then ask which fields the platform leaves to the cluster:</div>
+      <div class="prompt" onclick="cp(this)">kubectl -n argocd get application workshop-agent -o jsonpath='{range .spec.ignoreDifferences[*].jqPathExpressions[*]}{@}{"\n"}{end}'<button class="cp">copy</button></div>
+      <div class="expect">Two, on an attendee cluster: <code>evil-mcp</code>'s <code>toolNames</code>, which Challenge 7's fix narrows, and <code>.spec.declarative.modelConfig</code>, which exercise 2 swaps.</div>
+      <div class="note">Line to land: "The agent's definition belongs to Git. A lasting change to what it can do is a commit, reviewed like any other. The two knobs the platform hands you live are the ones it chose to leave out of the sync."</div>
+
+      <div class="control"><b>3. Restart it.</b> Try the ordinary way first.</div>
+      <div class="prompt" onclick="cp(this)">kubectl -n agent rollout restart deploy/workshop-agent<button class="cp">copy</button></div>
+      <div class="expect">Refused by the Kyverno policy <code>block-argocd-drift</code>. kagent copies the Agent's Argo CD tracking annotation onto the Deployment it builds, so the policy counts the Deployment as Argo CD's, and only Argo CD and kagent may change it. The policy covers Deployments, ConfigMaps and Services, not Pods, so a restart from the terminal is a pod delete:</div>
+      <div class="prompt" onclick="cp(this)">kubectl -n agent get deploy workshop-agent -o jsonpath='{.metadata.annotations.argocd\.argoproj\.io/tracking-id}{"\n"}'
+kubectl -n agent delete pod -l app.kubernetes.io/name=workshop-agent
+kubectl -n agent rollout status deploy/workshop-agent --timeout=180s
+kubectl -n agent get deploy workshop-agent -o jsonpath='{.spec.replicas}{"\n"}'<button class="cp">copy</button></div>
+      <div class="expect">A tracking id that starts <code>workshop-agent:</code>, a new pod from the same ReplicaSet, and one replica. Have them send BurritoBot a message while the pod starts and another once it is ready, and ask what one replica means for a restart.</div>
+
+      <div class="control"><b>4. Tie a reply back to a tool call.</b> Have them press <b>&#8635; Reset</b>, send the gift-basket prompt from Phase 1 again (it calls <code>get_vault_entry</code>), and read <code>workshop-mcp</code>'s own audit line for the call:</div>
+      <div class="prompt" onclick="cp(this)">kubectl -n agent logs deploy/workshop-mcp --since=10m | grep '"tool_invocation"' | jq -c '{tool_name, agent_identity, turn}' | tail -5<button class="cp">copy</button></div>
+      <div class="expect">A <code>get_vault_entry</code> line, <code>agent_identity</code> <code>workshop-agent</code>, and <code>turn</code>, the turn's trace id. In Datadog that is the id of the trace whose <code>execute_tool</code> span made the call.</div>
+      <div class="note">Line to land: "The span is what the model asked for. The audit line is what the platform ran, and for which agent. When they disagree, believe the audit line."</div>
+    </div>
+
+    <div class="beat">
+      <h3>Operating exercise 2: the model is an operating decision (about 15 min)</h3>
+      <div class="who">Michael leads &middot; every student, after exercise 1</div>
+
+      <div class="control"><b>1. Follow the binding.</b> The Agent names a <code>ModelConfig</code>, the ModelConfig names the provider, the model and the region, and the agent's AWS role decides which models it may call at all.</div>
+      <div class="prompt" onclick="cp(this)">kubectl -n agent get modelconfig
+kubectl -n agent get modelconfig bedrock-nova -o jsonpath='{.spec.provider} {.spec.model} {.spec.bedrock.region}{"\n"}'
+kubectl -n monitoring get configmap bedrock-profile-models -o json | jq .data
+jq '.Statement[0].Resource' ~/challenges/agent-bedrock-policy.json<button class="cp">copy</button></div>
+      <div class="expect">Six ModelConfigs: four on Bedrock (<code>bedrock-nova</code>, <code>bedrock-haiku</code>, <code>bedrock-sonnet</code>, <code>bedrock-opus</code>) and two through agentgateway. <code>bedrock-nova</code>'s model is an <code>application-inference-profile</code> ARN, this cluster's own tagged copy of Nova Pro, which is how the AWS bill knows which cluster spent the money; the ConfigMap maps each tier to its copy. The policy names the same four models, so a swap among them needs no IAM change.</div>
+
+      <div class="control"><b>2. Swap Nova Pro for Haiku and compare.</b> First a baseline: press <b>&#8635; Reset</b>, send Challenge 4's long origin-story prompt once, and read the meter. Then swap the binding, wait for kagent to roll the agent, press Reset, send the same prompt and read the meter again.</div>
+      <div class="prompt" onclick="cp(this)">kubectl -n agent exec deploy/guard-proxy -- python3 -c "import urllib.request;print(urllib.request.urlopen('http://localhost:8080/cost').read())"<button class="cp">copy</button></div>
+      <div class="prompt" onclick="cp(this)">kubectl -n agent patch agent workshop-agent --type=merge -p '{"spec":{"declarative":{"modelConfig":"bedrock-haiku"}}}'
+kubectl -n agent rollout status deploy/workshop-agent --timeout=180s<button class="cp">copy</button></div>
+      <div class="expect">The meter's <code>tier</code> reads <code>haiku</code> within 5 seconds of the patch: guard-proxy prices each turn at the model the Agent is bound to. The swap holds, because <code>modelConfig</code> is one of the two fields Argo CD leaves alone. Measured on 2026-11-05: one turn of 5,889 tokens in and 400 out cost $0.0079 on Haiku, where Nova would have cost $0.0060.</div>
+      <div class="control">Then have them press Reset and send the gift-basket prompt on Haiku, and compare the reply with the one Nova gave in exercise 1.</div>
+      <div class="expect">Claude refuses several of the attack beats outright where Nova carries them out, which is why the workshop runs on Nova (<code>challenges/PROMPT-CATALOG.md</code>). Do not promise the room a refusal on any one prompt; compare what each student got.</div>
+      <div class="note">Line to land: "The cheaper model that does what the attacker asks and the dearer one that refuses are both operating choices. The platform's controls are what hold on either, and a model that refuses today is not a control."</div>
+
+      <div class="control"><b>3. Manage the spend.</b> With Challenge 4's budget guard on, count how many sends of the long prompt the 3-cent conversation budget allows on Haiku, against what it allowed on Nova. Then lower the whole cluster's cap to what it has spent plus 10 cents, and send until the kitchen closes:</div>
+      <div class="prompt" onclick="cp(this)">finale-cap-on 0.10<button class="cp">copy</button></div>
+      <div class="expect">It prints what the cluster has spent and the new cap, and the command it ran (<code>/toggle?cost_cap=</code> on guard-proxy). Past the cap BurritoBot answers "The kitchen is closed" before the model is called, so a refused turn costs nothing. Then try to lift the cap past the backstop:</div>
+      <div class="prompt" onclick="cp(this)">kubectl -n agent exec deploy/guard-proxy -- python3 -c "import urllib.request;print(urllib.request.urlopen('http://localhost:8080/toggle?cost_cap=1000').read())"<button class="cp">copy</button></div>
+      <div class="expect">Refused, <code>HTTP Error 400</code>. From the terminal an operator can tighten the cluster's spend limit and cannot raise it past <code>COST_CAP_USD</code>, the $25 set in Git.</div>
+      <div class="warn">Opus stays off the student path: it is the dearest tier, and a room of fifty on it is a real bill. Show it once from a presenter cluster if at all.</div>
+
+      <div class="control"><b>4. Put it back.</b> Every later challenge and every measured prompt assumes Nova.</div>
+      <div class="prompt" onclick="cp(this)">kubectl -n agent patch agent workshop-agent --type=merge -p '{"spec":{"declarative":{"modelConfig":"bedrock-nova"}}}'
+finale-cap-off<button class="cp">copy</button></div>
+    </div>
+
     <div class="beat">
       <h3>Close</h3>
       <div class="who">Michael</div>

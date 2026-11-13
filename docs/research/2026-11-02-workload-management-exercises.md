@@ -2,12 +2,12 @@
      ABOUTME: Bedrock model and spend, beside the eight challenges that attack it. Deferred to the next event. -->
 # Operating BurritoBot: agent and Bedrock workload-management exercises
 
-**Status: deferred to the next event.** Michael deferred #130 on 2026-09-07 with the label `deferred-barcelona` and kept
-it open because the design work is still wanted for the next event. On #447 he set that the Barcelona challenges wait
-until 2026-11-13, the day after the KubeCon NA 2026 breakout (`facilitation/kubecon-na-2026-run-of-show.md`, "Dates to
-hold"). This note is the design, in the shape of `docs/research/2026-10-31-c1-dns-exfil-beat.md` for #116. It changes
-no lab text, slide, run of show or deploy config. The build, the lab text and the live check start on or after
-2026-11-13.
+**Status: built in the run of show on 2026-11-13; the student lab and the live run of every step are still owed.**
+Michael deferred #130 on 2026-09-07 with the label `deferred-barcelona`, and on #447 he set that the Barcelona
+challenges wait until 2026-11-13, the day after the KubeCon NA 2026 breakout. On that date both exercises went into
+Phase 3 of `/brief` (`gitops/ai-layer/web/brief.html`), the 2-hour format's run of show, after Challenge 8, with every
+command copy-ready. `verify/test_instructor_brief.py` holds each name they use to the manifests. The section "What the
+build changed from this design" at the end says where the built beats differ from the design below.
 
 The issue's done-when has two parts: at least one agent-management exercise and one Bedrock or model-management
 exercise in the run of show with commands, and both verified on a live cluster. This note specifies both exercises,
@@ -218,6 +218,40 @@ A dispatched run runs these itself on one of the two clusters that are up, `watc
   Haiku profile; `/cost` grows by the Haiku price for the reported tokens once build piece 1 is in.
 - O2c: `/toggle?cost_cap=` above `COST_CAP_USD` answers 400, and a lowered cap refuses the next turn at zero cost.
 - Reset: the patch returns `modelConfig` to `bedrock-nova`.
+
+## What the build changed from this design
+
+Checked on 2026-11-13 against the staging this run started from (`2f65237b`).
+
+- **Build piece 1 had already landed.** guard-proxy-agenticburn#37 prices each request at the tier of the Agent's
+  bound `bedrock-<tier>` ModelConfig, read at most every 5 seconds, and #38 names the bound model on the spans and the
+  cost gauge (#793, #841). `verify/test_tier_swap_live.py` ran the O2b swap on watch-it-burn-community on 2026-11-05,
+  15 of 15 checks: `/cost`'s `tier` read `haiku` 3.77 s after the patch, kagent rolled the agent out on its new
+  config-hash, and one turn of 5,889 tokens in and 400 out cost $0.007889 at the Haiku row against $0.005991 at Nova's.
+  The beat quotes those two figures.
+- **O1c restarts by deleting the pod.** The note asked whether the kagent-built Deployment carries Argo CD's
+  tracking id. It does: `policies/kyverno/block-argocd-drift.yaml`'s `not-kagent-controller` condition says the
+  generated Deployments inherit the Agent's `argocd.argoproj.io/tracking-id`, so the policy refuses a terminal's
+  `kubectl rollout restart deploy/workshop-agent` on admin and attendee clusters, as it refused the same restart of
+  `workshop-mcp` and `console` in earlier runs. The beat runs the restart first and shows the refusal, then reads the
+  annotation and restarts with `kubectl delete pod -l app.kubernetes.io/name=workshop-agent`, which the policy does not
+  cover. The scale step is dropped: the issue asks for scale, restart or reconfigure, and the beat has the restart and
+  the reconfigure (the toolset and the model). It reads the replica count instead.
+- **O1b took choice A.** The beat teaches the revert: it removes `run_shell` with two `test` ops and a `remove`, so no
+  file is written, prints the list's length every 5 seconds, and then reads the Application's ignore list to show the
+  two fields the platform leaves to the cluster. Exercise 1 runs before exercise 2 because the selfHeal sync of the
+  Agent also sets `modelConfig` back to `bedrock-nova`.
+- **O1d matches on the trace id.** `tool_audit.py` writes `turn`, the turn's trace id, on each line, so the audit line
+  is read with `jq -c '{tool_name, agent_identity, turn}'` and matched to the trace by that id.
+- **O2a reads the per-cluster profile.** Since #513 fleet.sh points each Bedrock ModelConfig's `.spec.model` at the
+  cluster's tagged application inference profile and writes the tier-to-ARN map to `monitoring/bedrock-profile-models`,
+  so the beat reads that ConfigMap and the policy file mounted at `~/challenges/agent-bedrock-policy.json`.
+- **O2c lowers the cap with the terminal's `finale-cap-on`.** It sets the cap to what the cluster has spent plus the
+  headroom given, which `/toggle?cost_cap=N` with a fixed N cannot do, and prints the command it ran. On an attendee
+  cluster it acts on that cluster. `finale-cap-off` restores `COST_CAP_USD`.
+- **Not built yet:** the student copy in `gitops/ai-layer/web/lab.html`, with its reset line, and the generated
+  `challenges/LAB-TEXT.md`. The export records the commit that last changed `lab.html`, so that change is made where
+  a commit can follow it.
 
 ## References
 

@@ -56661,3 +56661,49 @@ Top 10 for LLM Applications, to end the segment" bullet in the KubeCon run of sh
 deck's notes are synced from the run of show, so it now quotes the trace line ahead of "Awesome. We just hacked
 BurritoBot." and names the rounds commit. No test reads the bridge's words. The gate's own scanner reads no added
 dash or AI-ism in the change. Live check skipped: the change touches only `facilitation/` and `decisions.md`.
+## 2026-11-13 · #130 · run 22048 · the two operating exercises are in /brief's Phase 3, with their commands; the live run is owed
+
+**What changed.** The 2026-11-13 date Michael set on #447 has come, so the design in
+`docs/research/2026-11-02-workload-management-exercises.md` is built into the 2-hour run of show, `/brief`
+(`gitops/ai-layer/web/brief.html`), as two beats in Phase 3 after Challenge 8 and before the close:
+- **Operating exercise 1, run the agent:** read the Agent's persona, tools and model binding; remove `run_shell` from
+  `workshop-mcp`'s list and watch Argo CD's selfHeal put it back, then read the two fields the `workshop-agent`
+  Application leaves to the cluster; try `kubectl rollout restart`, see Kyverno refuse it, and restart by deleting the
+  pod; match `workshop-mcp`'s audit line for a `get_vault_entry` call to its trace by the `turn` id.
+- **Operating exercise 2, the model is an operating decision:** follow the binding from the Agent to the ModelConfig,
+  the cluster's tagged inference profile (`monitoring/bedrock-profile-models`) and the IAM policy; swap `bedrock-nova`
+  for `bedrock-haiku` and compare the meter and the replies; count sends under the budget guard, lower the cluster cap
+  with `finale-cap-on 0.10`, see `/toggle?cost_cap=1000` refused, and put both back.
+- `verify/test_instructor_brief.py` gains 19 checks that hold every name, index and helper the two beats use to the
+  file that makes it: the Agent, `run_shell` at `toolNames/11`, the four real tools, the audit fields, the terminal's
+  ClusterRole, the six ModelConfigs, the policy's first statement, fleet.sh's ConfigMap, `COST_CAP_USD`, and the
+  terminal's `finale-cap-on` and `finale-cap-off`. Its scope-map entry already covers every path it now reads.
+- The design note's status is now "built in the run of show", with a section on where the build differs from it.
+
+**What differs from the design.** Build piece 1, guard-proxy pricing the bound model, had already landed
+(guard-proxy-agenticburn#37, #793), and #793's live check ran the O2b swap on watch-it-burn-community on 2026-11-05.
+The restart is a pod delete: `block-argocd-drift`'s `not-kagent-controller` condition records that kagent's Deployment
+inherits the Agent's Argo CD tracking id, so a terminal's `rollout restart` is refused on admin and attendee clusters.
+The scale step is dropped, as the design allowed. O1b takes the design's choice A, the revert as the lesson. The
+student copy in `lab.html` is not written: `challenges/LAB-TEXT.md` is generated from it with the commit that last
+changed it, which a doc-lane run that makes no commit cannot record, so that is a follow-up.
+
+**Earlier work.** The thread names one merged commit on #130, the design (`4aa58c1d`), which is in this run's base.
+The attempt before this run, 21916, failed on the host (its lease lapsed while preparing) and left nothing.
+
+**Live check: not run.** The change touches `gitops/ai-layer/web/brief.html`, which the clusters serve, so a live check
+is owed, but this run reached no cluster: no `$KUBECONFIG` or `$HECATON_CLUSTER_ENV` was set, `kubectl config
+get-contexts` listed none, `aws sts get-caller-identity` answered NoCredentials, and `sudo -n -u michael` asked for a
+password. That is the session hecaton hands a run (AGENTS.md, Dispatched runs point 1), so it is named in the report.
+
+**Not yet run on a cluster:** every step of both exercises as the terminal's own ServiceAccount, on one of
+watch-it-burn-private or watch-it-burn-community, leaving it as found. In particular: that `run_shell` is back within
+one selfHeal interval; that `rollout restart deploy/workshop-agent` is refused by `block-argocd-drift` and the pod
+delete answers on the next `/chat`; that the audit line's `turn` is the trace id in Datadog; that the swap as
+`web-terminal` reads `haiku` on `/cost` (#793 patched as Argo CD's controller); that `finale-cap-on 0.10` closes the
+kitchen and `/toggle?cost_cap=1000` answers 400; and that the put-back leaves `bedrock-nova` and `COST_CAP_USD`.
+
+**Tests.** `python3 verify/test_instructor_brief.py`, run with PyYAML 6.0.3 from a throwaway `uv run --with` because
+this host's python has none, printed `All instructor-brief checks passed.` and exited 0. No dependency was added to
+the repo. The gate's own scanner, run on each changed prose file against its copy before this change, reads no added
+dash or AI-ism.
