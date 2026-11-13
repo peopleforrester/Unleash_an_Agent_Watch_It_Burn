@@ -5284,6 +5284,12 @@ rules:
       - verify/model_pin_check.py
     tests:
       - verify/test_kubecon_dates.py
+  - name: test_kubecon_no_lakera.py
+    paths:
+      - facilitation/kubecon-na-2026-run-of-show.md
+      - gitops/ai-layer/web/kubecon.html
+    tests:
+      - verify/test_kubecon_no_lakera.py
   - name: test_kubecon_private_banner.py
     paths:
       - gitops/ai-layer/web/burritbot.html

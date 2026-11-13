@@ -56651,3 +56651,16 @@ diagram notes word for word included. The run's one change: `verify/test_ros_seg
 but its header, docstring and closing line still said 126 at rounds `c6b1b0e`; they now say 124 at `94feae9`.
 `test_ros_seg4_flow.py`, `test_kubecon_seg4_flow.py` and `test_ros_over_slot_seg5.py` pass. Live check skipped: the
 change touches only `decisions.md` and a test no cluster runs.
+
+## 2026-11-13 · #1425 · run 21476 · a test holds Lakera Guard out of the KubeCon run-of-show and /kubecon
+
+#1419's criterion, that `git grep -n Lakera` finds nothing in `facilitation/kubecon-na-2026-run-of-show.md` or
+`gitops/ai-layer/web/kubecon.html`, held on staging since Michael's 6776cbb7 (#1418) with no test behind it (test
+review run 20956). `verify/test_kubecon_no_lakera.py` now reads both files and fails on any line naming Lakera, in
+any case. It also finds the `#/56` product list, from `Some examples of products that do this are:` up to
+`Let's walk through it.`, and exits naming that anchor when it is reworded, so a moved list cannot pass unread; a self-check adds
+"Lakera Guard" to a copy of the list and requires the detector to flag it. The test passes on the current files. The
+doc lane has no git, so `scope_tests.py write` could not run: its entries in `verify/scope-map.yaml` and
+`verify/test-map.yaml` were written by hand in the form the writer gives a test reading two tracked files, and
+`test_test_map.py` and `test_scope_tests.py` are left to validation. Live check skipped: the change touches only
+`decisions.md` and files under `verify/` that no cluster runs.

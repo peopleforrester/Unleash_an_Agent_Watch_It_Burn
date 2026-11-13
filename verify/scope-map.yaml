@@ -6110,6 +6110,9 @@ reads:
     - gitops/workshop-agent/agent.yaml
     - infra/terraform/fleet/event.sh
     - verify/model_pin_check.py
+  test_kubecon_no_lakera.py:
+    - facilitation/kubecon-na-2026-run-of-show.md
+    - gitops/ai-layer/web/kubecon.html
   test_kubecon_private_banner.py:
     - gitops/ai-layer/web/burritbot.html
     - gitops/ai-layer/web/event.js
