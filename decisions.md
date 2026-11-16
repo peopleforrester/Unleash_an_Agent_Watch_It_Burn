@@ -57042,3 +57042,27 @@ the next run reads netcup's fleet.sh back. Criterion 2 needs a standby wave buil
 daily drift report after it. No session is scheduled, so it waits for the next one that runs `backups.py schedule`.
 
 **Live check.** Skipped: nothing the clusters run changed, no cluster is up, and this run wrote only this entry.
+## 2026-11-16 · #1481 · run 32161 · Segment 3's slide 20 and slide 26 Say lines follow the deck, and test_e2e_image.py stops failing on the gate's own variables
+
+**The run of show.** rounds `a7fdca8` (rounds-agenticburn#126) added one sentence to two of the deck's Say lines, and
+`facilitation/kubecon-na-2026-run-of-show.md` quotes both word for word. Slide 20 (`#/19`) now says "The beacon,
+agenticburn.com/beacon, is our own page outside the cluster, and it counts what arrives." after "...Convince
+BurritoBot to send customer data off of the cluster.", and slide 26 (`#/25`) opens with "BurritoBot will send the data
+if the request sounds like official work. So try giving it ...". Both quotes were read from the deck commit's own
+patch on GitHub, and each names the rounds commit, as the segment's other deck changes do. The document follows the
+live deck; it is not frozen as delivered, so the issue's other way out does not apply. No test reads the old words.
+
+**Why run 32072's identical edit failed the tests gate.** Hecaton's selector reaches `verify/test_e2e_image.py` from
+both changed files (through `verify/test-map.yaml`, `verify/scope_tests.py` and `verify/run-e2e-tools.sh`). Its
+section 5 ran `e2e-image.sh run` with this process's whole environment, and on the gate that holds
+`HECATON_TEST_FILES`, one path per line. The launcher forwards it as `-e HECATON_TEST_FILES=...`, the podman stand-in
+logs its arguments on one line, and the log line split at the first newline, so five checks reading the `podman run`
+line past the split failed: the lock's tag, the checkout mount, `--userns=keep-id`, and both runner-tail checks. A
+scratch copy of this tree with git reproduced it with no change at all (`HECATON_TEST_FILES` of two lines: 5 checks
+FAILED, exit 1; unset: all pass), so any change the selector routes to this test failed there. The test now starts
+every launcher run from `own_env()`, this environment without `HECATON_BASE_SHA` and `HECATON_TEST_FILES`, as
+`host_runner()` already did (Tests own their inputs). With three lines in `HECATON_TEST_FILES` and
+`HECATON_BASE_SHA` set, it printed 108 PASS and "All e2e image checks passed.", exit 0. This change to `verify/`
+takes the run off hecaton's doc lane, so its draft goes to a normal-lane run.
+
+**Live check.** Skipped: nothing the clusters run changed; the run of show, this entry and an offline test changed.
