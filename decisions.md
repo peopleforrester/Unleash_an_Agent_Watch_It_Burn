@@ -57374,3 +57374,25 @@ run, no failure was fixed, and no cluster was used. If the next fleet's run fail
 
 **Live check.** Skipped: only `docs/GO-LIVE-CHECKLIST.md` and decisions.md changed, nothing the clusters run, and no
 cluster is up. Tests: the prose gate against origin/staging.
+
+## 2026-11-26 · #616 · run 41522 · question 2659: fix hecaton to accept the reading
+
+**Question 2659.** How should milestone M7 of the BurritoBot talk (spec talks/burritobot/001, #447) close, given
+that the KR it reports on, `kubecon-na-burritobot` (the breakout and its demo platform were ready and delivered), was
+already marked done in personal-knowledge's okrs.yaml? Hecaton's report gate refused run 39223's done report with
+"readings/0: KR kubecon-na-burritobot is done", and refused a done report on a spec milestone with no reading.
+
+**Answer.** Fix hecaton to accept the reading. Decided by hecaton's research under Michael's standing rules, not by
+Michael.
+
+**What it changes.** Nothing in this repo's code or records: the transcript (6aaaf09a), the run-of-show's Delivered
+record, PROJECT_STATE.md and the two entries above were already on staging. The fix is in hecaton (hecaton#803,
+closed 2026-11-23): `resolve` in `loops/milestones.py` now reads a KR whose status is active or done and still
+refuses a dropped KR or one okrs.yaml lacks, so a reading on a done KR is recorded as the milestone's reading and a
+KR measure, the KR stays done and no score moves. This run reports done with the closing reading under `readings`:
+`reading: kubecon-na-burritobot = 1`, evidence
+https://github.com/peopleforrester/Unleash_an_Agent_Watch_It_Burn/blob/6aaaf09aab531c20087271c9f3ae88bbb1f923eb/transcripts/2026-11-12-kubecon-na-talk-burritobot-said-lets-dance.txt.
+The copy of hecaton on this lane (release 6c6c1b241d1c) still has the old check, so whether the gate takes the
+report depends on the release that holds the fix being the one the gate runs.
+
+**Live check.** Skipped: only decisions.md changed, nothing the clusters run.
