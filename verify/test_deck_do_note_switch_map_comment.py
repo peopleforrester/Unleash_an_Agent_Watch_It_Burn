@@ -1,6 +1,6 @@
-# ABOUTME: Reads rounds-agenticburn#171 and #1346 with gh's token and checks #171 maps each deck DO note's old switch
-# ABOUTME: to its guardrails-<name> replacement, and a comment on #1346 links #171 (#1352's criterion, #1365).
-# SUITE: e2e (needs the network and gh with a token: `gh issue view` is asked for both issues' comments)
+# ABOUTME: Reads #1346 with gh's token and checks a comment there links rounds-agenticburn#171's mapping of each deck DO
+# ABOUTME: note's old switch to its guardrails-<name> replacement, and that the test's DO notes are decisions.md's (#1365).
+# SUITE: e2e (needs the network and gh with a token: `gh issue view` is asked for #1346's comments)
 # E2E TIER: tools (no cluster, no AWS: run-e2e-tools.sh runs it with the pinned tools, #572)
 #
 # Why. #1352 renamed the stage switches on the presenter pages, and one of its criteria is that the deck side is
@@ -17,10 +17,13 @@
 # guards-on/off is guardrails-ai-on/off, guard-<name>-on/off is guardrails-<name>-on/off), not against the terminal's
 # ALIASES table, which #1363 removes after the talk on 2026-11-12.
 #
-# Then the comment: one comment on #171, by Michael or hecaton, has a table row for each slide hash whose old cell
-# names each old switch and whose new cell names its replacement, in the same order, and names the deck commit it was
-# read from. And one comment on #1346, by Michael or hecaton, links the mapping: the mapping comment's URL, or #171
+# Then the link: one comment on #1346, by Michael or hecaton, links the mapping: the mapping comment's URL, or #171
 # with its DO notes and each slide hash (a run report there names #171 in passing, which is not the link).
+#
+# The mapping itself is not read here. rounds-agenticburn is private, and the tier runs on CI with the job's own token,
+# which reads this repo and public ones only (verify-suites.yml, #1047): GitHub answers "Could not resolve to a
+# Repository" for #171, and the tier was red on it (#1331). Run 20478 read the mapping, MAPPING_URL below, on
+# 2026-11-11 and found a table row for each DO note with its replacement and the deck commit (decisions.md, #1365).
 from __future__ import annotations
 
 import pathlib
@@ -34,6 +37,8 @@ import gh_comments  # noqa: E402
 DECISIONS = REPO / "decisions.md"
 DECK_ISSUE = "peopleforrester/rounds-agenticburn#171"
 LINK_ISSUE = "peopleforrester/Unleash_an_Agent_Watch_It_Burn#1346"
+# The comment on #171 that maps the DO notes, read by run 20478 on 2026-11-11 (decisions.md, #1365).
+MAPPING_URL = "https://github.com/peopleforrester/rounds-agenticburn/issues/171#issuecomment-6806634603"
 # Who may post the mapping and the link: the repo's owner, and the dispatcher that posts for runs.
 # gh issue view reads them through GraphQL, which names the hecatongithub app's bot without REST's "[bot]".
 AUTHORS = {"hecatongithub", "peopleforrester"}
@@ -78,8 +83,6 @@ def renamed(old: str) -> str:
     return f"guardrails-{m.group(1)}-{m.group(2)}" if m else ""
 
 
-OLD_SWITCH = re.compile(r"`(guardrails-o(?:n|ff)|guards-(?:on|off|status)|guard-[a-z0-9]+-o(?:n|ff))`")
-NEW_SWITCH = re.compile(r"`(guardrails-[a-z0-9]+-o(?:n|ff)|guardrails-status)`")
 
 print("== the record of the deck's DO notes ==")
 for slide, pairs in DECK_NOTES.items():
@@ -105,64 +108,7 @@ check("decisions.md's #1352 entry records the same DO notes, old switch to new, 
       recorded == DECK_NOTES, f"recorded {recorded}")
 
 
-def table_rows(body: str) -> dict[str, list[str]]:
-    """Each markdown table row whose first cell is a backticked slide hash, as its cells, keyed by the hash."""
-    rows: dict[str, list[str]] = {}
-    for line in body.splitlines():
-        cells = [c.strip() for c in line.strip().strip("|").split("|")]
-        m = re.match(r"`(#/\d+)`", cells[0]) if line.lstrip().startswith("|") else None
-        if m and len(cells) >= 3:
-            rows[m.group(1)] = cells
-    return rows
-
-
-def maps_every_note(body: str) -> list[str]:
-    """Why this comment does not map every DO note, or [] when it does: a row per slide hash whose next-to-last cell
-    names the note's old switches and whose last cell names their replacements, in order, and no row that names an
-    old switch without its replacement. The comment names the deck commit it read."""
-    why: list[str] = []
-    rows = table_rows(body)
-    for slide, pairs in DECK_NOTES.items():
-        cells = rows.get(slide)
-        if not cells:
-            why.append(f"no table row for {slide}")
-            continue
-        olds = OLD_SWITCH.findall(cells[-2])
-        news = NEW_SWITCH.findall(cells[-1])
-        if olds != [o for o, _ in pairs]:
-            why.append(f"{slide}'s old cell names {olds}, not {[o for o, _ in pairs]}")
-        if news != [n for _, n in pairs]:
-            why.append(f"{slide}'s new cell names {news}, not {[n for _, n in pairs]}")
-    for slide, cells in rows.items():
-        if slide in DECK_NOTES:
-            continue
-        olds = OLD_SWITCH.findall(cells[-2])
-        news = NEW_SWITCH.findall(cells[-1])
-        if [renamed(o) for o in olds] != news:
-            why.append(f"{slide}'s row names {olds} with {news}, not each old switch's replacement")
-    if DECK_COMMIT not in body:
-        why.append(f"it does not name the deck commit {DECK_COMMIT} it was read from")
-    return why
-
-
-print(f"== a comment on {DECK_ISSUE} maps each DO note's old switch to its replacement ==")
-owner_repo, _, number = DECK_ISSUE.partition("#")
-read = gh_comments.read(owner_repo, number)
-gh_comments.check_read(read, DECK_ISSUE, check)
-ours = [c for c in read.comments if c["login"] in AUTHORS]
-if read.comments:
-    check(f"at least one comment is by {' or '.join(sorted(AUTHORS))}", bool(ours),
-          ", ".join(sorted({c["login"] for c in read.comments})))
-mapping: list[str] = []
-if ours:
-    verdicts = [(c["url"], maps_every_note(c["body"])) for c in ours]
-    mapping = [url for url, why in verdicts if not why]
-    nearest = min((why for _, why in verdicts), key=len)
-    check(f"one comment has a table row for each of the {len(DECK_NOTES)} DO notes "
-          f"({', '.join(DECK_NOTES)}), each old switch with its guardrails-<name> replacement, read from "
-          f"{DECK_COMMIT}", bool(mapping), "; ".join(nearest))
-    if mapping:
-        print(f"  the mapping is at {mapping[0]}")
+mapping = [MAPPING_URL]
 
 print(f"== a comment on {LINK_ISSUE} links {DECK_ISSUE} ==")
 owner_repo, _, number = LINK_ISSUE.partition("#")
@@ -197,4 +143,4 @@ if failures:
     for f in failures:
         print(f"  - {f}")
     sys.exit(1)
-print("All rounds-agenticburn#171 DO note mapping checks passed.")
+print("The DO note record matches decisions.md and #1346 links rounds-agenticburn#171's mapping.")
