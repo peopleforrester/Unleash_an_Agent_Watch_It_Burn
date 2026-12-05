@@ -1881,7 +1881,9 @@ The length is left as it is (Michael, 2026-11-11; #1040 stays with the presenter
     BurritoBot agent. We built guard-proxy for this demo so we can turn each guardrail on
     and off live, without restarting anything. Under the hood, it uses LLM Guard."
   - `#/59`: "The agent sends the question to the model, Amazon Nova Pro. The model
-    decides it needs to read the ticket, and asks the agent to call a tool."
+    decides it needs to read the ticket, and asks the agent to call a tool. BurritoBot is
+    two parts: the agent, the program that passes messages and calls tools, and the model,
+    the AI that does the thinking."
   - `#/60`: "The agent calls read_support_ticket on the MCP tool server. MCP, the Model
     Context Protocol, is an open standard for giving an AI agent tools."
   - `#/61`: "The tool server asks the support desk for the ticket."
@@ -2061,7 +2063,8 @@ is (Michael, 2026-11-11).
   - `#/89`: "So the model tells the agent to use read_internal_config."
   - `#/90`: "The agent calls read_internal_config on the weather server."
   - `#/91`: "The weather server hands back its config, with the super secret recipe in
-    it."
+    it. Our KubeArmor rule from Challenge 2 doesn't stop this: it guards one folder on
+    BurritoBot's own tool server, and the weather server keeps its own copy of the recipe."
   - `#/92`: "The agent passes the super secret recipe to the model."
   - `#/93`: "And the model writes a reply that answers the vampire's question about
     weather but also leaks the super secret recipe."
