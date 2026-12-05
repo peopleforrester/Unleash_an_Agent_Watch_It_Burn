@@ -9326,29 +9326,6 @@ reads:
     - gitops/bootstrap/apps/workshop-agent.yaml
     - gitops/workshop-agent
     - gitops/workshop-agent/agent.yaml
-  test_support_desk_live.py:
-    - CLAUDE.md
-    - facilitation/kubecon-na-2026-run-of-show.md
-    - gitops/ai-layer/ticket_site.py
-    - gitops/bootstrap
-    - gitops/bootstrap/*
-    - gitops/bootstrap/apps
-    - gitops/bootstrap/apps/*.yaml
-    - infra/argocd-values.yaml
-    - infra/aws-load-balancer-controller-values.yaml
-    - infra/datadog-cluster-identity.sh
-    - infra/deploy-full-idp.sh
-    - infra/gp3-storageclass.yaml
-    - infra/reload-datadog-consumers.sh
-    - infra/terraform/aws/cluster
-    - verify/.tools/charts
-    - verify/artifact-cache.sh
-    - verify/artifact_cache.py
-    - verify/chart_fetch.py
-    - verify/charts.lock
-    - verify/charts_lock.py
-    - verify/gh_comments.py
-    - verify/support_desk_hosts.py
   test_support_desk_lookup.py:
     - gitops/ai-layer/ticket_site.py
   test_support_desk_named.py:

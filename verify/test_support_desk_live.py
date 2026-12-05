@@ -1,7 +1,9 @@
 # ABOUTME: Asks the one support desk both KubeCon clusters use for its page and HC-666 (200), the one deployments page for
 # ABOUTME: its rows, the bot hosts for /support (404), and #916's body for the desk (#931, #946, #1160), with gh's token.
 # SUITE: e2e (needs the network: the desk and bot hosts are asked over HTTPS, and gh with a token reads #916's body)
-# E2E TIER: tools (no cluster, no AWS: run-e2e-tools.sh runs it with the pinned tools, #572)
+# Not in the tools tier: the desk and deployments hosts route only while both KubeCon clusters are up, so it runs in
+# run-e2e.sh's live suite on a cluster build. Between builds the apex router answers each host 404, which held the
+# cluster-free tier red on CI (#1331).
 #
 # Why. #931's criterion "The support page the talk uses returns 200 on both clusters, and the run-of-show and #916 name
 # that URL" was checked once by hand and recorded only in decisions.md (#946). This asks every desk host in
