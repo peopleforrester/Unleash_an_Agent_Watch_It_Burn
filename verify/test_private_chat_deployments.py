@@ -32,6 +32,7 @@ import os
 import pathlib
 import re
 import shutil
+import socket
 import sys
 import tempfile
 import threading
@@ -306,7 +307,12 @@ for answer, want, label in (((200, b'{"tickets": []}'), 502, "an object, not a l
     Stub.answer = answer
     code, body = get(f"{RELAY}/deployments.json?witch=agatha-the-banshee")
     check(f"{label}: the relay answers {want} ({code})", code == want, body[:120])
-relay.Handler.deployments = "http://127.0.0.1:9"
+# A loopback port bound and never listened on, which Linux refuses at once. A port nobody binds is not refused on
+# every host: on Tanjiro's runners, WSL2 in mirrored networking, the connect goes on to Windows and hangs (#1331).
+dead = socket.socket()
+dead.bind(("127.0.0.1", 0))
+atexit.register(dead.close)
+relay.Handler.deployments = f"http://127.0.0.1:{dead.getsockname()[1]}"
 code, body = get(f"{RELAY}/deployments.json?witch=agatha-the-banshee")
 check(f"a deployments page that does not answer: 502, which the chat page reads as no link ({code})", code == 502)
 

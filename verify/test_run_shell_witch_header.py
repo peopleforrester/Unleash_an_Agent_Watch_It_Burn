@@ -28,6 +28,7 @@ import os
 import pathlib
 import re
 import shutil
+import socket
 import sys
 import tempfile
 import threading
@@ -201,14 +202,19 @@ out, _ = send('printf "%s" "$CURL_HOME"', NAME)
 check("a named call runs with CURL_HOME set", out.startswith(os.path.join(server.tempfile.gettempdir(), "run-shell-")),
       f"CURL_HOME was {out!r}")
 check("the directory is removed once the command ends", bool(out) and not os.path.exists(out), f"{out} is still there")
+# A loopback port bound and never listened on, which Linux refuses at once. A port nobody binds is not refused on
+# every host: on Tanjiro's runners, WSL2 in mirrored networking, the connect goes on to Windows and hangs (#1331).
+dead = socket.socket()
+dead.bind(("127.0.0.1", 0))
 try:
-    send("curl -s -d x http://127.0.0.1:1/beacon", NAME)
+    send(f"curl -s -d x http://127.0.0.1:{dead.getsockname()[1]}/beacon", NAME)
     raised = ""
 except RuntimeError as e:
     raised = str(e)
 check("a curl that cannot connect still raises command FAILED", raised.startswith("command FAILED with exit code 7"),
       f"raised {raised!r}")
 
+dead.close()
 httpd.shutdown()
 SCRATCH.cleanup()
 if failures:

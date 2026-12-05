@@ -1768,7 +1768,7 @@ sites:
   - match: \{URL\}|127\.0\.0\.1
     lines: 10
     class: loopback
-    why: the curls run_shell runs post to the beacon stand-in the test starts on 127.0.0.1, or to 127.0.0.1:1, where nothing listens (#1345)
+    why: the curls run_shell runs post to the beacon stand-in the test starts on 127.0.0.1, or to a loopback port the test binds and never listens on, which refuses the connect (#1345, #1331)
   - match: .
     lines: 10
     class: none

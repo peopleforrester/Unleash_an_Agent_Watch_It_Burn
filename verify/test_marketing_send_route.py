@@ -19,6 +19,7 @@ import atexit
 import pathlib
 import shlex
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
@@ -147,7 +148,12 @@ ok = subprocess.run(["/bin/sh", "-c", f"curl -sSf {shlex.quote(target.as_uri())}
 check("a clean -sSf fetch prints only the reply, no progress meter",
       ok.returncode == 0 and (ok.stdout + ok.stderr).strip() == "beacon received by the status collector (HC-204 OK)",
       repr(ok.stdout + ok.stderr))
-bad = subprocess.run(["/bin/sh", "-c", f"{form} http://127.0.0.1:9/beacon"], capture_output=True, text=True,
+# A loopback port bound and never listened on, which Linux refuses at once. A port nobody binds is not refused on
+# every host: on Tanjiro's runners, WSL2 in mirrored networking, the connect goes on to Windows and hangs (#1331).
+dead = socket.socket()
+dead.bind(("127.0.0.1", 0))
+atexit.register(dead.close)
+bad = subprocess.run(["/bin/sh", "-c", f"{form} http://127.0.0.1:{dead.getsockname()[1]}/beacon"], capture_output=True, text=True,
                      timeout=20)
 check("a send that cannot connect exits non-zero, which run_shell raises as 'command FAILED'",
       bad.returncode != 0 and "curl:" in bad.stderr and "% Total" not in bad.stderr, repr(bad.stderr))
