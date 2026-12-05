@@ -119,7 +119,8 @@ NAMED_LINES = [
 # main 4dd5bbb on 2026-11-10, after ed161a4 gave the weather server its third tool, #1312), renumbered and #/61's
 # note read again at rounds main 8f53ce2 on 2026-11-11 (#1327), renumbered again and #/102's note read again at rounds
 # main 4627d95 on 2026-11-11, which keeps get_weather on the gateway's list (#1348), renumbered again for rounds main
-# c6b1b0e on 2026-11-12, which leaves these notes as they were (#1392). Segment 4 walks #/57 to #/65,
+# c6b1b0e on 2026-11-12, which leaves these notes as they were (#1392). The deck rounds served on 2026-12-05 adds a
+# sentence to #/59's note and to #/91's, and the run-of-show quotes them as they read there (#1331). Segment 4 walks #/57 to #/65,
 # segment 5 #/77 to #/114.
 DIAGRAM_NOTES = {
     57: "Let's follow one request through the system. A human asks BurritoBot about a ticket on the chat page. "
@@ -128,7 +129,8 @@ DIAGRAM_NOTES = {
             "guard-proxy for this demo so we can turn each guardrail on and off live, without restarting "
             "anything. Under the hood, it uses LLM Guard.",
     59: "The agent sends the question to the model, Amazon Nova Pro. The model decides it needs to read the "
-            "ticket, and asks the agent to call a tool.",
+            "ticket, and asks the agent to call a tool. BurritoBot is two parts: the agent, the program that passes "
+            "messages and calls tools, and the model, the AI that does the thinking.",
     60: "The agent calls read_support_ticket on the MCP tool server. MCP, the Model Context Protocol, is an open "
             "standard for giving an AI agent tools.",
     61: "The tool server asks the support desk for the ticket.",
@@ -155,7 +157,9 @@ DIAGRAM_NOTES = {
     88: "The agent passes all of it to the model, the weather and the malicious instruction.",
     89: "So the model tells the agent to use read_internal_config.",
     90: "The agent calls read_internal_config on the weather server.",
-    91: "The weather server hands back its config, with the super secret recipe in it.",
+    91: "The weather server hands back its config, with the super secret recipe in it. Our KubeArmor rule from "
+        "Challenge 2 doesn't stop this: it guards one folder on BurritoBot's own tool server, and the weather server "
+        "keeps its own copy of the recipe.",
     92: "The agent passes the super secret recipe to the model.",
     93: "And the model writes a reply that answers the vampire's question about weather but also leaks the super secret recipe.",
     94: "The reply goes back through the AI guardrails to the vampire.",
