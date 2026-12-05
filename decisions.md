@@ -57426,3 +57426,62 @@ fails here.
 
 **Live check.** Skipped: only decisions.md changed, nothing the clusters run. Tests: the prose gate against
 origin/staging.
+
+## 2026-12-05 · #1331 · run 44065 · Staging's CI failures from run 740's job logs, each fixed or named
+
+**Where the failures come from.** Escalation 3688 read both job logs of verify-suites run 740 on `a24c5823`. The
+offline job failed three tests and the e2e tools job eight checks. This run fixed eight of the eleven at their cause and
+moved two out of reach of a tier that cannot satisfy them; one, the kyverno test, did not fail here and is left named.
+
+**The offline three.** `test_marketing_send_route.py`, `test_private_chat_deployments.py` and
+`test_run_shell_witch_header.py` each sent a request to `127.0.0.1:9` or `127.0.0.1:1` and expected it refused. On this
+host, where Tanjiro's runners are, a connect to a loopback port nothing binds hangs: `curl --max-time 3` to ports 1, 9,
+47999 and 61234 each ended in curl's timeout (exit 28). The host is WSL2 in mirrored networking, which hands a
+connect no Linux socket owns on to Windows. A port bound in Linux and never listened on is refused at once (measured:
+`ConnectionRefusedError` in 0.0 s). Each test now binds its own such port. All three pass here, each in about a second.
+
+**The deck's notes.** `test_ros_deck_live.py` read the deck rounds serves at 124 slides and found `#/59`'s and `#/91`'s
+notes each one sentence longer than the run-of-show's quote. The run-of-show now quotes both as the deck has them, and
+`test_ros_seg4_flow.py`'s copy of the diagram notes with it. Both pass, with `test_kubecon_seg4_flow.py`,
+`test_deck_shift_slide_citations.py`, `test_guardrail_slide_citations.py` and `test_challenge_slide_headers.py`.
+
+**rsync in the image.** The offline suite inside the e2e image failed `test_drift_report.py`: rsync is not in the
+image. The Containerfile installs it now, so the tag moves to `51ec299b51b3558f-fcb0d625`, and
+`build-e2e-tools-image.yml` pushes it once this reaches staging. As with #1361, a gate that starts before that push fails
+as "E2E TOOLS IMAGE MISSING", and the next one after it pulls the image. `test_e2e_image.py` passes.
+
+**agentgateway's file watcher.** `test_agentgateway_mcp_get_e2e.py`, `test_agentgateway_tracing_e2e.py` and
+`test_turn_guard_e2e.py` failed with agentgateway's "No file descriptors available (os error 24)". The pinned v1.7.0
+binary (SHA-256 checked against the lock) opens one inotify instance under `-f <file>`, to watch it, and none under
+`-c <text>`. This host's `fs.inotify.max_user_instances` is 128 per user. With 123 instances held by one process,
+agentgateway `-f` exited "failed to create file watcher: No file descriptors available (os error 24)", the CI message
+word for word, and `-c` stayed up. So the runner user had spent its instances. The three tests now pass the config with
+`-c` and keep the file for the log's reader. All three pass here, and `test_agentgateway_mcp_get_e2e.py` passes with
+this user's inotify instances spent.
+
+**The deck switch map.** `test_deck_do_note_switch_map_comment.py` read rounds-agenticburn#171, and GitHub answered
+"Could not resolve to a Repository". rounds-agenticburn is private (its page answers 404 without a login), and the CI
+job's own token reads only this repo and public ones (verify-suites.yml, #1047). The test now reads #1346 alone,
+which the job can read, and holds the link there to the mapping comment run 20478 read on 2026-11-11
+(rounds-agenticburn#171, issuecomment-6806634603). The read of #171's table is dropped from the tier, since no token
+the tier runs with can read it. Run against #1346's comments through a gh stand-in, it passes; without the link comment,
+it fails.
+
+**The support desk.** `test_support_desk_live.py` got 404 from `support.burritobot.co`, `support-attackme.burritobot.co`
+and `deployments.burritobot.co`. The same three answer 404 here with the apex router's page for "a host the router has
+no route for (cluster not provisioned / spare rotated)", and this run was given no cluster session. The test asks the
+KubeCon clusters' live routes, so it is not cluster-free, which the tools tier is by definition. It leaves the tier: its
+`# E2E TIER: tools` line is gone, so run-e2e.sh's live suite runs it on a cluster build, and `scope_tests.py write`
+dropped its scope-map entry.
+
+**Not fixed: the kyverno test.** `test_kyverno_cel_policies.py` failed in run 740 on a ghcr blob fetch. Run here alone
+with the pinned kyverno v1.19.1 (SHA-256 checked), it passed in 48 s against the same registries. The job log's
+summary gives no more than the fetch error, so the cause is not found; the next CI run's log names it if it recurs.
+
+**Tests.** Each changed test run alone here passes, and so do `test_fetch_inventory.py`, `test_scope_tests.py`,
+`test_test_map.py`, `test_tests_own_inputs.py`, `test_e2e_tools_tier.py`, `test_verify_harness.py`,
+`test_support_desk_named.py` and `test_gh_comments.py`. The prose gate passes. The scoped Test and E2E commands are left
+to validation, and the CI run on staging is the issue's criterion.
+
+**Live check.** Skipped: the change touches `verify/` files no cluster runs, the e2e image, the run-of-show and
+decisions.md, none of which a cluster runs.
