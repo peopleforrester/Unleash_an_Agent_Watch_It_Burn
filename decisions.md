@@ -57394,3 +57394,35 @@ inventory entry is new, since `fetch-inventory.yaml` (#1116) came after the draf
 **Live check.** Skipped: the change is a rename under `verify/` that no cluster runs, its offline test, and docs.
 Tests: `test_verify_harness.py`, `test_scope_tests.py`, `test_test_map.py`, `test_fetch_inventory.py`, all pass; the
 prose gate passes against origin/staging.
+
+## 2026-12-05 · #1331 · run 44031 · staging's verify-suites is red on its tests now, and its job logs are not readable from a lane
+
+**What staging's CI shows.** Read from the Actions pages, which a lane reads without a login. The last green
+verify-suites run on staging is run 609 (`a268a8cc`, 2026-11-11). From run 618 (`7c2e1aa7`) on, every staging run
+that was not cancelled failed its e2e tools job. Through run 717 (`1a533315`, 2026-11-19) and again in run 723
+(`6f4b4f1e`) that job failed 13 to 22 seconds into `bash verify/run-e2e-tools.sh`, before any check could have
+ended, so before the image ran a test. Runs 720, 725, 727 and 728 failed it after 15 to 19 minutes, the length of a
+whole tier. The offline job passed in each of those runs whose job page was read (625, 640, 661, 680, 693, 717 and
+728), the last in run 728 (`869c4ce2`, 2026-11-23, 14m14s). Run 740, on staging's tip `a24c5823`, started at 18:18Z on 2026-12-05 once Tanjiro's runners were back,
+and failed both jobs: the offline job after 15m55s in `bash verify/run-tests.sh` (job 145776555548) and the e2e job
+after 16m05s (job 145776555234). The only commit between run 728 and run 740 is `a24c5823` (#1485).
+
+**Why the failing tests are not named here.** GitHub serves a job's log only to a signed-in reader with admin rights
+on the repo: the API's `actions/jobs/<id>/logs` answers 403 "Must have admin rights to Repository." without a token,
+the step log pages answer 404, and each job's one annotation is "Process completed with exit code 1." The runners
+are on this lane's host (`tanjiro-debian`, as user gha-agent), but `/srv/gha-agent` is not readable to a run's user.
+The full `run-tests.sh` is refused to a run by hecaton's hook. So the log read is escalated as
+`gh run view 47552949509 --log-failed`, and the next run on #1331 fixes the tests it names.
+
+**What was ruled out.** Each passed alone here at `a24c5823`: the four tests that read #1485's files
+(`test_verify_harness.py`, `test_fetch_inventory.py`, `test_scope_tests.py`, `test_test_map.py`), the offline tests
+that read today's date (`test_coc_floor_note.py`, `test_activate_cost_tags.sh`, `test_check_tls_shell_probe.sh`,
+`test_stage_traces.py`, `test_backups.py`, `test_fleet_start_check.sh`), and the seven `.sh` tests from
+`test_scheduled_up.sh` on, the last the offline job ran, which take 8 seconds together, so the suite ran to its end
+and the failure is earlier in it. Two leads for the next run: `/srv/gha-agent` was last changed on 2026-11-24, the day
+after the last green offline run, so the runners may be on a host or account set up since then; and this host's
+anonymous GitHub API quota was spent when this run began, so an offline test that reads GitHub without a token
+fails here.
+
+**Live check.** Skipped: only decisions.md changed, nothing the clusters run. Tests: the prose gate against
+origin/staging.
