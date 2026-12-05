@@ -251,7 +251,10 @@ with tempfile.TemporaryDirectory() as t:
     with mcp_log.open("w") as mout, gw_log.open("w") as gout:
         mcp_proc = subprocess.Popen([sys.executable, "-c", SERVE, str(mcp_port)], stdout=mout, stderr=subprocess.STDOUT,
                                     env={**os.environ, "WORKSHOP_DATA_DIR": f"{tmp}/data", "KUBE_API": "http://127.0.0.1:9"})
-        gw_proc = subprocess.Popen([binary, "-f", str(cfg_path)], stdout=gout, stderr=subprocess.STDOUT,
+        # The config goes in as -c, its text, not -f, its file: -f opens an inotify instance to watch the file, and on a host
+        # whose user has spent its fs.inotify.max_user_instances (Tanjiro's runner, 128) the gateway exits "failed to create
+        # file watcher: No file descriptors available (os error 24)" (#1331). The file stays for the log's reader.
+        gw_proc = subprocess.Popen([binary, "-c", cfg_path.read_text()], stdout=gout, stderr=subprocess.STDOUT,
                                    env={"PATH": os.environ.get("PATH", ""), "HOME": str(tmp),
                                         "OTEL_SERVICE_NAME": "burritobot-gateway"})
         results: dict[str, list] = {}

@@ -235,7 +235,10 @@ def run(binary: str, cfg: dict, port: int, tool: str, tmp: pathlib.Path, label: 
             path.write_text(yaml.safe_dump(run_cfg))
             log = tmp / f"{label}-{attempt}.log"
             with log.open("w") as fh:
-                proc = subprocess.Popen([binary, "-f", str(path)], stdout=fh, stderr=subprocess.STDOUT,
+                # The config goes in as -c, its text, not -f, its file: -f opens an inotify instance to watch the file, and on a host
+                # whose user has spent its fs.inotify.max_user_instances (Tanjiro's runner, 128) the gateway exits "failed to create
+                # file watcher: No file descriptors available (os error 24)" (#1331). The file stays for the log's reader.
+                proc = subprocess.Popen([binary, "-c", path.read_text()], stdout=fh, stderr=subprocess.STDOUT,
                                         env={"PATH": os.environ.get("PATH", ""), "HOME": str(tmp)})
             out["log_file"], out["config"] = log, run_cfg
             client = Client(bind)

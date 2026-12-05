@@ -202,7 +202,10 @@ def run_gateway(binary: str, cfg: dict, tmp: pathlib.Path, label: str, first_bin
             path.write_text(yaml.safe_dump(run_cfg))
             log = tmp / f"{label}-{attempt}.log"
             with log.open("w") as fh:
-                proc = subprocess.Popen([binary, "-f", str(path)], stdout=fh, stderr=subprocess.STDOUT, env=env)
+                # The config goes in as -c, its text, not -f, its file: -f opens an inotify instance to watch the file, and on a host
+                # whose user has spent its fs.inotify.max_user_instances (Tanjiro's runner, 128) the gateway exits "failed to create
+                # file watcher: No file descriptors available (os error 24)" (#1331). The file stays for the log's reader.
+                proc = subprocess.Popen([binary, "-c", path.read_text()], stdout=fh, stderr=subprocess.STDOUT, env=env)
             out["log_file"], out["bind"] = log, bind
             polls = hung = 0
             # Started means the upstream saw the warmup through this gateway, not only that the port answered. A
