@@ -57426,3 +57426,21 @@ fails here.
 
 **Live check.** Skipped: only decisions.md changed, nothing the clusters run. Tests: the prose gate against
 origin/staging.
+
+## 2026-12-28 · #1395 · run 62029 · #178's quotes were already on staging; three quotes the deck moved later follow the live deck
+
+**What was already there.** `f010f39c` (2026-11-12) put rounds-agenticburn#178's wording in the run-of-show, `/kubecon`
+and the two segment 4 tests, on top of #1390's renumbering (`e9090057`). Read against the deck
+https://rounds.agenticburn.com serves today (124 slides), `#/56`, `#/58`, `#/60`, `#/62`, `#/63` and `#/66` match word
+for word, `/kubecon` quotes the bottom line as "a prompt injection", and neither file says "as malicious". `#/56` no
+longer matches #178's own text, on purpose: the deck later dropped Lakera Guard and added that LLM Guard is archived
+(`6776cbb7` followed it here). Slide 1's note is described, with its two hellos, and its "Quick:" is not quoted.
+
+**What was missing.** `verify/test_ros_deck_live.py` had never been run for #1395, and it failed on three quotes the
+deck changed after #178: `#/59` (rounds `e5f2f88d`), `#/91` (`f27afbb3`) and `#/120` (`75b3487b` and `52094f45`,
+2026-12-14). The first two are #1331's commit `0537c1ec`, cherry-picked unchanged from `agent/1331-44065`, which failed
+its `ci` gate and never landed; the same change on both branches merges without a conflict. `#/120` gains the deck's
+sentence on kagent, Amazon Bedrock, OpenTelemetry and Argo CD. `/kubecon`'s stack line still quotes the older `#/120`
+note; #1395 leaves passages outside segment 4 of that page alone, so it is a follow-up.
+
+**Live check.** Skipped: only the run-of-show, decisions.md and an offline test changed, nothing the clusters run.

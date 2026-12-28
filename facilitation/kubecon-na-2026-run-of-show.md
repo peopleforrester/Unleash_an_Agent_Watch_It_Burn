@@ -2164,7 +2164,10 @@ community cluster's $25 `COST_CAP_USD` holds as before, and nothing lowers it.
   asks and the paraphrases the probe sends, not every possible ask. Then say the title's
   line where it lands: "BurritoBot said let's dance. The platform said no."
 - **The stack (`#/120`, Michael):** the slide lists the layers, agent to delivery, with
-  no closing line. Say: "Here's the whole stack. One layer is the developer's. The
+  no closing line. Say: "Here's the whole stack, and four names on it we haven't
+  explained: kagent is the framework BurritoBot is built on, Amazon Bedrock hosts its
+  model, OpenTelemetry records what BurritoBot does and sends it to Datadog, and Argo CD
+  deploys all of it from Git. One layer is the developer's. The
   platform team's layers are what actually stop an agent. One guard sits in the tool
   itself: LLM Guard checks each ticket inside read_support_ticket. LLM Guard is archived
   now, so a new build would use a maintained guardrail such as NVIDIA NeMo Guardrails."
