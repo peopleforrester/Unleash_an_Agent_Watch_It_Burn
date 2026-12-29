@@ -84,7 +84,7 @@ for needle in ("talks-knowledge", "`~/repos/talks/talks-knowledge`", "`peoplefor
 print("== it points at conference-knowledge for event state ==")
 events = bullet(where, "Event state")
 check("a bullet for event state", bool(events))
-for needle in ("`~/repos/conferences/conference-knowledge`", "`events/registry.yaml`"):
+for needle in ("`~/repos/conferences/conferences-knowledge`", "`events/registry.yaml`"):
     check(f"the event-state bullet names {needle}", needle in events)
 
 print("== the submodule pointers match .gitmodules ==")

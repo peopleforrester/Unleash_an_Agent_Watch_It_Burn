@@ -45,7 +45,7 @@ Watch it Burn!" (Michael Forrester with Whitney Lee). It holds the build, not th
   went where); talk scripts are under `speaking/`. `docs/ABSTRACT.md` here is a working copy of the
   published listings.
 - **Event state** (dates, slots, rooms, CFPs, acceptances): conference-knowledge
-  (`~/repos/conferences/conference-knowledge`, `events/registry.yaml`, entries `aiewf-2026-watch-it-burn`,
+  (`~/repos/conferences/conferences-knowledge`, `events/registry.yaml`, entries `aiewf-2026-watch-it-burn`,
   `devopsdays-portland-2026`, `kubecon-na-2026`). Name the entry; do not copy the fact here (#417).
 - **Components built from their own repos** (git submodules): guard-proxy-agenticburn at
   `gitops/ai-layer/guard-proxy`, llm-guard-cpu-offline at `images/llm-guard`.
